@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="fi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kataseuranta</title>
+<meta name="robots" content="noindex">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Kataseuranta">
+<link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
+<meta name="claude:search" content="Karaten harjoituspäiväkirja puhelimeen. Kirjataan harjoituspäivä, tehdyt katat ja niiden teho, kommentit, videot sekä aamun kipu ja kävelytuntuma. Kuukausinäkymä näyttää suoritukset, kipukäyrän ja katat, jotka ovat jääneet tekemättä. Puna-valko-musta ulkoasu, jonka yläosassa kuukausi näkyy vyönä. Training log, kata tracker, habit diary.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#151212);--ink:light-dark(#161313,#f6f1ef);--mut:light-dark(#625a57,#b5aaa6);--line:light-dark(#d9d2cf,#3d3634);--soft:light-dark(#f4f0ee,#221d1c);--red:light-dark(#c4122f,#ff5468);--on:light-dark(#fff,#1a0508);--g:light-dark(#1d7a46,#5fce8d);--y:light-dark(#8a5a00,#f2be4e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,sans-serif;overflow-x:clip}
+.w{max-width:1080px;margin:auto;padding-inline:max(16px,3vw)}
+h1,h2,h3,p{margin:0}h2{font-size:24px;font-weight:900;line-height:1.15}h3{font-size:17px;font-weight:700}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;min-height:44px}
+input,select,textarea{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--mut);border-radius:4px;background:var(--bg)}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}.mut{color:var(--mut)}
+.pri{background:var(--red);color:var(--on);border:0;border-radius:4px;font-weight:700;padding:10px 20px;width:100%}.pri:disabled{opacity:.5}
+.sec{background:none;border:1px solid var(--mut);border-radius:4px;padding:6px 14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{padding-top:18px}h1{font-size:34px;font-weight:900;line-height:1.05}
+.top{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap}
+#belt{display:flex;height:46px;margin-top:14px;border-block:2px solid var(--ink);background:repeating-linear-gradient(0deg,transparent 0 8px,var(--line) 8px 9px)}
+#belt i{flex:1;border-right:1px solid var(--line)}#belt i.on{background:var(--red)}#belt i.now{box-shadow:inset 0 -7px var(--ink)}
+nav{position:sticky;top:0;background:var(--bg);z-index:3;border-bottom:1px solid var(--line)}
+nav .w{display:flex;gap:4px}nav button{flex:1;max-width:190px;background:none;border:0;border-bottom:4px solid transparent;font-weight:700;padding:10px 4px}
+nav button[aria-current=true]{border-color:var(--red)}
+#msg{padding-block:8px;font-weight:500}#msg:empty{padding:0}nav .w+.w{display:block}
+</style>
+<header><div class="w top"><h1>Kataseuranta</h1><p id="beltText" class="mut"></p></div><div id="belt" aria-hidden="true"></div></header>
+<nav><div class="w"><button id="t-kirjaa" data-t="kirjaa">Kirjaa</button><button id="t-kuukausi" data-t="kuukausi">Kuukausi</button><button id="t-loki" data-t="loki">Loki</button></div><p id="msg" class="w" role="status" aria-live="polite">Haetaan kirjauksia…</p></nav>
+
+<style>
+#kirjaa .grid{display:grid;gap:28px;padding-block:12px 60px}
+@media(min-width:860px){#kirjaa .grid{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:start}}
+.day{display:flex;gap:10px;align-items:center;padding-top:8px}.day label{font-weight:700}.day input{max-width:190px}
+.scale{border:0;padding:0;margin:14px 0 0}.scale legend{padding:0;font-weight:500}
+.nums{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:3px;margin-top:4px}
+@media(max-width:520px){.nums{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.nums button,.chips button{border:1px solid var(--mut);border-radius:4px;background:none;padding:0 4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.chips button{padding:6px 14px}
+[aria-pressed=true]{background:var(--ink)!important;color:var(--bg)!important;font-weight:700}
+#state{margin:14px 0;padding:12px 14px;border-radius:4px;background:var(--soft);font-weight:500}
+#state b{display:block;font-size:20px}#state.g b{color:var(--g)}#state.y b{color:var(--y)}#state.r b{color:var(--red)}
+.kh,.kr{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,minmax(58px,76px));gap:5px;align-items:center}
+.kh{font-size:13px;color:var(--mut);text-align:center;margin-top:16px}.kh b{text-align:left;color:var(--ink);font-size:16px}
+.k{border-top:1px solid var(--line);padding:4px 0}.kr button{border:1px solid var(--mut);border-radius:4px;background:none}
+.kr button.has{color:var(--bg);font-weight:900;font-size:18px;border-color:transparent}
+.e50.has{background:var(--mut)!important}.e85.has{background:var(--ink)!important}.e100.has{background:var(--red)!important;color:var(--on)!important}
+.kd{display:grid;grid-template-columns:repeat(3,auto) 1fr;gap:6px;padding:6px 0}.kd input{grid-column:1/-1}
+.kr .nm{border:0;text-align:left;padding:0 4px 0 0;font-weight:500}.kr .nm.q::after{content:'sekvenssi';display:block;font-size:13px;line-height:1.1;color:var(--mut)}
+button{touch-action:manipulation}
+.kd button{min-width:46px;border:1px solid var(--mut);border-radius:4px;background:none;padding:4px 10px}
+.three{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:18px;align-items:end}.f{display:block;margin-top:14px}.three .f{margin:0}
+.gym{background:var(--soft);border-radius:4px;padding:12px 14px;margin-top:12px}.gym ol{list-style:none;margin:8px 0 0;padding:0}.gym li{border-top:1px solid var(--line);padding:8px 0}.gym li>*{display:block}.gym li span{font-weight:500}.gym b{font-weight:700}.gym small{font-size:14px;color:var(--mut)}
+.save{margin-top:16px;display:grid;gap:8px;position:sticky;bottom:0;background:var(--bg);padding:8px 0 max(8px,env(safe-area-inset-bottom));z-index:2}
+</style>
+<main>
+<section id="kirjaa" class="w">
+<div class="day"><label for="date">Päivä</label><input type="date" id="date"></div>
+<div class="grid">
+<div><h2>Aamu</h2><div id="scales"></div>
+<fieldset class="scale"><legend>Kävely</legend><div class="chips" id="walk"></div></fieldset>
+<label class="f">Aamun kommentti<input id="mnote" maxlength="300"></label>
+<div id="state">Merkitse lukemat, niin näet päivän tilan.</div>
+<button class="pri" id="saveM">Tallenna aamu</button></div>
+<div><h2 id="sTitle">Harjoitus</h2><div class="chips" id="kinds" role="group" aria-label="Harjoituksen tyyppi"></div><div id="gym" aria-live="polite"></div>
+<p class="mut" style="margin-top:14px;font-size:14px">Plus lisää kokonaisen katan. Jos teit katasta vain osia, napauta sen nimeä ja valitse Sekvenssi.</p>
+<div id="katas"></div>
+<div class="three"><label class="f">Kataminuutit<input id="min" type="number" inputmode="numeric" min="0" max="300"></label><label class="f">Rasitus RPE<select id="rpe"></select></label></div>
+<p class="mut" style="margin-top:8px;font-size:14px">Laske kataminuutteihin myös sekvenssit ja osaharjoittelu.</p>
+<label class="f">Kommentti<textarea id="note" rows="3" maxlength="1500" placeholder="Mikä onnistui, mikä korjataan"></textarea></label>
+<div class="save"><button class="pri" id="saveS">Tallenna harjoitus</button><button class="sec" id="cancel" hidden>Peru muokkaus</button></div></div>
+</div></section>
+
+<style>
+#kuukausi{padding-block:12px 60px}.mn{display:flex;align-items:center;gap:10px}.mn h2{flex:1;text-align:center}.mn button{width:48px;padding:0;font-size:22px}
+.fig{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:22px 0;border-block:2px solid var(--ink);padding:14px 0}
+.fig b{display:block;font-size:38px;font-weight:900;line-height:1}.fig span{font-size:14px;color:var(--mut)}
+@media(max-width:560px){.fig{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#chart{display:block;width:100%;height:270px}#chart text{font-size:13px;fill:var(--mut)}
+.sec2{margin-top:32px}.wk{margin:0 0 32px}.wk table{width:100%;table-layout:fixed;border-collapse:collapse;margin-top:6px;font-variant-numeric:tabular-nums}.wk th,.wk td{text-align:right;padding:8px 0 8px 6px;border-bottom:1px solid var(--line);vertical-align:bottom}.wk th:first-child{white-space:nowrap;width:26%;text-align:left;padding-left:0;font-weight:500}.wk thead th{font-size:13px;line-height:1.25;font-weight:500;color:var(--mut)}.wk tr:first-child td{font-weight:700;font-size:18px}.wk small{display:block;font-size:13px;color:var(--mut);font-weight:400}#wmsg{margin-top:10px;font-weight:500}#wmsg.y{color:var(--y)}#main2 b{font-size:28px;font-weight:900;margin-right:8px}.cmp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:10px}.cmp div:nth-child(3){grid-column:1/-1}.cmp div{background:var(--soft);padding:12px 14px;border-radius:4px}.cmp b{font-size:28px;font-weight:900;display:block}
+.cr{display:grid;grid-template-columns:108px minmax(0,1fr) 38px 84px;gap:8px;align-items:center;border-top:1px solid var(--line);padding:7px 0}
+.bar{display:flex;height:22px;gap:2px}.bar i{height:100%;min-width:16px;color:var(--bg);font:700 13px/22px inherit;font-style:normal;font-size:13px;line-height:22px;text-align:center}.cr small{text-align:right;font-size:13px}.late{color:var(--red);font-weight:700}
+</style>
+<section id="kuukausi" class="w" hidden>
+<div class="mn"><button class="sec" id="prev" aria-label="Edellinen kuukausi">‹</button><h2 id="mName"></h2><button class="sec" id="next" aria-label="Seuraava kuukausi">›</button></div>
+<div class="fig" id="figs"></div>
+<div class="wk"><h3>Viikot</h3><table><thead><tr><th scope="col">Viikko</th><th scope="col">Kata­minuutit</th><th scope="col">Karate täydet</th><th scope="col">Kobudo täydet</th><th scope="col">RPE</th><th scope="col">Lonkka/ nivunen</th></tr></thead><tbody id="weeks"></tbody></table><p id="wmsg"></p></div>
+<h3>Lonkka/nivunen aamulla ja katat päivittäin</h3><svg id="chart" role="img" aria-label="Lonkan ja nivusen aamukipu ja katasuoritukset päivittäin"></svg>
+<div class="sec2"><h3>Lonkka/nivunen harjoitusta seuraavana aamuna</h3><p class="mut">Kaikki kirjaukset, keskiarvo asteikolla 0–10</p><div class="cmp" id="cmp"></div></div>
+<div class="sec2"><h3>Kushankun ja Chinton osuus</h3><div id="main2"></div></div>
+<div class="sec2"><h3>Katat tässä kuussa</h3><p class="mut">Luku on kokonaisten katojen määrä: rennot harmaalla, terävät tummalla ja täydet punaisella. S on päivät, joina teit kataa sekvensseinä. Oikealla aika edellisestä kerrasta.</p><p id="gap" style="margin:8px 0 10px;font-weight:500"></p><div id="cover"></div></div>
+<div class="sec2" id="kobSec" hidden><h3>Kobudokatat tässä kuussa</h3><div id="kobCover"></div></div>
+<div class="sec2"><button class="sec" id="copy">Kopioi kuukauden yhteenveto</button></div>
+</section>
+
+<style>
+#loki{padding-block:12px 60px}.en{border-top:1px solid var(--line);padding:14px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px}.en p{overflow-wrap:anywhere}.en div:last-child{display:flex;gap:6px;align-items:start}.en button{padding:4px 12px}
+</style>
+<section id="loki" class="w" hidden>
+<div style="background:var(--soft);padding:12px 14px;border-radius:4px;margin-bottom:18px"><h3>Varmuuskopio</h3><p id="bkInfo" class="mut" style="margin:4px 0 10px"></p><div class="chips"><button class="sec" id="bkOut">Tallenna varmuuskopio</button><button class="sec" id="bkIn">Palauta tiedostosta</button></div><input type="file" id="bkFile" hidden aria-label="Varmuuskopiotiedosto"></div>
+<label>Hae katan nimellä tai kommentista<input id="q" type="search"></label><div id="list" style="margin-top:14px"></div><button class="sec" id="more" hidden>Näytä lisää</button></section>
+</main>
+
+<script>
+/* Tiedot tallentuvat vain tähän laitteeseen. */
+{
+const K='kataseuranta-tiedot',B='kataseuranta-kopio',L={},ok=s=>/^\d{4}-\d\d-\d\d$/.test(s||''),empty=()=>({sessions:{},mornings:{}});
+const read=()=>{const t=localStorage.getItem(K);return t?{...empty(),...JSON.parse(t)}:empty()};
+const fire=()=>{const d=read();for(const c in L)for(const f of L[c])f({docs:Object.entries(d[c]).map(([id,v])=>({id,data:()=>v})),metadata:{fromCache:false}})};
+const write=d=>{localStorage.setItem(K,JSON.stringify(d));fire()};
+const doc=(c,id)=>({set:async v=>{const d=read();d[c][id]=v;write(d);dirty(1)},delete:async()=>{const d=read();delete d[c][id];write(d);dirty(1)}});
+const db={doc:p=>doc(...p.split('/')),collection:c=>({doc:id=>doc(c,id),onSnapshot:(f,bad)=>{(L[c]??=[]).push(f);setTimeout(()=>{try{fire()}catch(e){bad(e)}},0)}})};
+window.claude={use:async()=>db};addEventListener('storage',e=>{if(e.key===K)fire()});navigator.storage?.persist?.().catch(()=>{});
+const $=i=>document.getElementById(i),say=t=>{$('msg').textContent=t},st=()=>{try{return JSON.parse(localStorage.getItem(B))||{}}catch(e){return{}}};
+const dirty=n=>{const s=st();localStorage.setItem(B,JSON.stringify(n?{...s,n:(s.n||0)+1}:{t:Date.now(),n:0}));info()};
+const info=()=>{const s=st();$('bkInfo').textContent=(s.t?'Viimeisin varmuuskopio '+new Date(s.t).toLocaleDateString('fi-FI')+'. ':'Varmuuskopiota ei ole vielä tehty. ')+(s.n?'Sen jälkeen '+s.n+(s.n===1?' muutos.':' muutosta.'):'')};
+$('bkOut').onclick=async()=>{const d=new Date(),f=new File([JSON.stringify({app:'kataseuranta',v:1,...read()},null,1)],'kataseuranta-'+d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+'.txt',{type:'text/plain'});
+ try{if(navigator.canShare?.({files:[f]}))await navigator.share({files:[f]});else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}dirty(0);say('Varmuuskopio tehty. Tarkista, että tiedosto on tallessa.')}catch(e){say(e.name==='AbortError'?'Varmuuskopiointi peruttiin.':'Varmuuskopiointi epäonnistui, yritä uudelleen.')}};
+$('bkIn').onclick=()=>$('bkFile').click();
+$('bkFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let x;try{x=JSON.parse(await f.text())}catch(_){}
+ if(x?.app!=='kataseuranta'||typeof x.sessions!=='object'||typeof x.mornings!=='object')return say('Tämä ei ole Kataseurannan varmuuskopio. Mitään ei muutettu.');
+ try{const d=read();let n=0;for(const[id,s]of Object.entries(x.sessions||{}))if(ok(s?.date)){d.sessions[id]={...s,kinds:Array.isArray(s.kinds)?s.kinds:[],k:s.k&&typeof s.k==='object'?s.k:{}};n++}for(const[id,m]of Object.entries(x.mornings||{}))if(ok(id)&&m){d.mornings[id]=m;n++}write(d);say(n+' kirjausta palautettu.')}catch(_){say('Palautus epäonnistui. Mitään ei muutettu.')}};
+info();const s=st();if(s.n&&(!s.t||Date.now()-s.t>7*864e5)&&s.n>=3)setTimeout(()=>say('Muista varmuuskopio: Loki, Tallenna varmuuskopio.'),900);
+}
+</script>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const KATAS=['Kushanku','Chinto','Wanchin','Gojushiho','Passai','Passai Gwa','Wansu','Ananku','Seisan','Pinan 1','Pinan 2','Pinan 3','Pinan 4','Pinan 5','Naihanchi 1','Naihanchi 2','Naihanchi 3','Jion','Fukyugata Ichi','Fukyugata Ni','Sanchin','Uechi Seisan','Kanshiwa','Shusi no kun','Choun no kun','Chikin no kun','Sakugawa no kun','Shishi no kun','Nicho sai','Sancho sai','Senbaru no sai','Tunkwa ichi','Tunkwa ni','Nunchaku no kata','Nunti no kata','Chikin akachu no eku di','Timbei no kata','Matayoshi kama no ti','Kuwa no ti','Sansetsu kon'],KB=23,HEAD={0:'Pääkatat',9:'Ylläpitokatat',20:'Uechi-ryu',23:'Kobudo: kun',28:'Kobudo: sai',31:'Kobudo: tunkwa',33:'Kobudo: muut aseet'};
+const EFF=[[50,'Rento'],[85,'Terävä'],[100,'Täysi']],KINDS=['Oma kata','Karate','Kobudo','Sali A','Sali B'],WALK=['Normaali','Jäykkä','Arka','Ontuu'];
+const PAIN=[['hip','Lonkka/nivunen'],['back','Alaselkä']];
+const MON=['tammikuu','helmikuu','maaliskuu','huhtikuu','toukokuu','kesäkuu','heinäkuu','elokuu','syyskuu','lokakuu','marraskuu','joulukuu'];
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>iso(new Date()),pd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const add=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return iso(d)},fi=s=>{const d=pd(s);return['su','ma','ti','ke','to','pe','la'][d.getDay()]+' '+d.getDate()+'.'+(d.getMonth()+1)+'.'+d.getFullYear()};
+const okDate=s=>/^\d{4}-\d\d-\d\d$/.test(s||''),avg=a=>a.length?(a.reduce((x,y)=>x+y,0)/a.length).toFixed(1).replace('.',','):'–';
+const blankS=()=>({kinds:[],k:{},min:'',rpe:'',note:'',id:null}),blankM=()=>({hip:null,back:null,walk:null,note:'',dirty:false});
+let S={tab:'kirjaa',date:null,m:blankM(),s:blankS()},db=null,sess=[],morn={},month=today().slice(0,7),shown=30,ready=false,undoT;
+const day=()=>S.date||today(),say=t=>{$('msg').textContent=t};
+const n=(k,e)=>Number(k?.[e])||0,runs=(s,e,b)=>Object.entries(s.k||{}).reduce((a,[nm,k])=>a+(b==null||b===KATAS.indexOf(nm)>=KB?n(k,e):0),0);
+
+const whole=k=>EFF.reduce((a,[e])=>a+n(k,e),0),open=new Set();
+/* saliohjelma: ohjelman viikot 5–19, viikko 5 alkaa 4.1.2027 */
+const KN={'Sali A':'Sali: jalat','Sali B':'Sali: ylävartalo'},kn=k=>KN[k]||k;
+const SEASON={5:['65 kg 2 × 5','50 kg 2 × 8'],6:['70 kg 3 × 5','55 kg 3 × 8'],7:['72,5 kg 3 × 5','60 kg 3 × 8'],8:['60 kg 2 × 5','50 kg 2 × 8'],9:['75 kg 1 × 3, sitten 55 kg 3 × 3 nopeasti','40 kg 2 × 5 nopeasti'],10:['75 kg 1 × 3, sitten 57,5 kg 3 × 3 nopeasti','40 kg 3 × 5 nopeasti'],11:['75 kg 1 × 3, sitten 57,5 kg 3 × 3 nopeasti','45 kg 2 × 5 nopeasti'],12:['55 kg 2 × 3 nopeasti','40 kg 2 × 5 nopeasti'],13:['75 kg 1 × 3, sitten 57,5 kg 2 × 3 nopeasti','45 kg 2 × 5 nopeasti'],15:['75 kg 1 × 3, sitten 57,5 kg 2 × 3 nopeasti','45 kg 2 × 5 nopeasti'],17:['60 kg 2 × 3 nopeasti','45 kg 2 × 5 nopeasti'],18:['55 kg 2 × 3 nopeasti','40 kg 1 × 5 nopeasti']};
+function gym(kind,d){const w=5+Math.floor(Math.round((pd(d)-pd('2027-01-04'))/864e5)/7),k=Math.max(5,w),[t,hip]=SEASON[k]||[],A=kind==='Sali A';
+ const trap=['Trap bar, korkeat kahvat',t,'Tauko 2–3 min'],hp=['Lantionnosto penkkiä vasten',hip,'1 s pito, tauko 2 min'],boom=s=>[k%2?'Räjähtävä punnerrus koroketta vasten':'Kuntopallon heitto selinmakuulla, 7 kg',s,'Maksiminopeus, tauko 2 min'],bench=['Käsipainopenkki','2 × 6','2 × 17,5 kg, laske 2 s, nosta nopeasti'],pal=['Pallof-punnerrus','2 × 8 / puoli','Lantio paikallaan'],row=['Käsipainosoutu','2 × 8 / puoli','16–18 kg, vedä ripeästi'],abd=['Lonkan loitonnus kuminauhalla','2 × 8 / puoli','RPE 6–7'];
+ const o={t:(w<5?'Ohjelman viikko 5, alkaa 4.1.':'Ohjelman viikko '+k),n:'',l:[]};
+ if(k>18){o.t='Ohjelma';o.n='Ei salia ennen Okinawaa.';return o}
+ if(k===14||k===16){o.h='Sali: kevyt ylävartalo';o.n='Viikon ainoa salitreeni '+(k===14?'ke 10.3.':'ke 24.3.')+' Jos aamu on 0–1/10, voit lisätä trap barin 55 kg 2 × 3 nopeasti.';o.l=[boom('2 × 4'),bench,['Leuanveto','2 × 5','2–3 toistoa varaan'],abd];return o}
+ if(k>=13||k===9||k===11){o.h='Sali: koko keho';o.n='Viikon ainoa salitreeni '+({9:'ma 1.2.',11:'ma 15.2.',13:'ma 1.3.',15:'ma 15.3.',17:'ma 29.3.',18:'ma 5.4.'})[k]+' Valitse Sali: jalat, niin jalkapäivän vertailu toimii.';o.l=[boom('2 × 4'),trap,hp,bench,['Leuanveto','2 × 5','2–3 toistoa varaan'],abd];return o}
+ if(A){o.l=[['Yhden käden terävä työntö','3 × 5 / käsi','12 kg, tauko 60–90 s'],trap,hp];if(k>5)o.l.push(['Step-up, koroke 20–30 cm','2 × 6 / jalka','2 × 8–10 kg'+(k>6?'. Oireettomana tilalle nopeusversio heti lämmittelyn jälkeen: 2 × 4 / jalka ilman painoa':'')]);
+  o.l.push(['Lonkan loitonnus kuminauhalla','2 × 8–12 / puoli','RPE 6–7'],row);if(k===5)o.n='Tee vain, jos aamu on vihreä. Ei step-upia.';return o}
+ o.l=[boom('3 × 4'),bench,['Leuanveto','3 × 5–6','2–3 toistoa varaan'],row,['Pallon puristus polvien välissä','2 × 20 s','Puolet voimasta, kivuton'],['Pohjenousu','2 × 10–12','Laske 2–3 s'],pal];return o}
+function drawGym(){const st=status(S.m)?.[0],seen=new Set();$('gym').innerHTML=S.s.kinds.filter(k=>KN[k]).map(k=>{const g=gym(k,day()),sig=g.t+JSON.stringify(g.l);if(g.l.length&&seen.has(sig))return'';seen.add(sig);
+ const warn=st==='r'?'Aamu punainen: jätä jalkaliikkeet pois.':st==='y'?'Aamu keltainen: kuormat −20 % ja 2 sarjaa.':'';
+ return`<div class="gym"><h3>${g.h||kn(k)}</h3><p class="mut">${g.t}</p>${warn?`<p class="late">${warn}</p>`:''}${g.n?`<p>${g.n}</p>`:''}${g.l.length?`<ol>${g.l.map(([a,b,c])=>`<li><b>${a}</b><span>${b}</span><small>${c}</small></li>`).join('')}</ol>`:''}</div>`}).join('')}
+
+/* kirjauslomake */
+$('scales').innerHTML=PAIN.map(([id,l])=>`<fieldset class="scale"><legend>${l}, kipu 0–10</legend><div class="nums">${[...Array(11).keys()].map(i=>`<button type="button" data-p="${id}" data-v="${i}" aria-label="${l} ${i}">${i}</button>`).join('')}</div></fieldset>`).join('');
+$('walk').innerHTML=WALK.map(w=>`<button type="button" data-w="${w}">${w}</button>`).join('');
+$('kinds').innerHTML=KINDS.map(w=>`<button type="button" data-kind="${w}">${kn(w)}</button>`).join('');
+$('rpe').innerHTML='<option value="">–</option>'+[1,2,3,4,5,6,7,8,9,10].map(i=>`<option>${i}</option>`).join('');
+const head=t=>`<div class="kh"><b>${t}</b><span>Rento<br>50 %</span><span>Terävä<br>85 %</span><span>Täysi<br>90–100 %</span></div>`;
+const rows=KATAS.map((k,i)=>(HEAD[i]?head(HEAD[i]):'')+`<div class="k" id="k${i}"><div class="kr"><button type="button" class="nm" data-open="${i}" aria-expanded="false">${k}</button>${EFF.map(([e,l])=>`<button type="button" class="e${e}" data-i="${i}" data-e="${e}">+</button>`).join('')}</div><div class="kd" hidden><button type="button" data-seq="${i}">Sekvenssi</button><button type="button" data-minus="${i}" aria-label="Poista viimeisin, ${k}">−1</button><button type="button" data-vid="${i}">Video</button><input id="c${i}" data-c="${i}" maxlength="300" aria-label="Kommentti, ${k}" placeholder="Kommentti tai videon nimi"></div></div>`);$('katas').innerHTML='<div id="kobudo" hidden>'+rows.slice(KB).join('')+'</div>'+rows.slice(0,KB).join('');
+const drawKob=()=>{$('kobudo').hidden=!S.s.kinds.includes('Kobudo')&&!KATAS.slice(KB).some(k=>S.s.k[k])};
+
+function drawKata(i){const k=S.s.k[KATAS[i]],r=$('k'+i);EFF.forEach(([e,l])=>{const b=r.querySelector('.e'+e),c=n(k,e);b.textContent=c||'+';b.classList.toggle('has',c>0);b.setAttribute('aria-label',KATAS[i]+', '+l+', '+c+' suoritusta, lisää yksi')});
+ const op=!!k||open.has(i),nm=r.querySelector('.nm');r.querySelector('.kd').hidden=!op;nm.setAttribute('aria-expanded',op);nm.classList.toggle('q',!!k?.q);r.querySelector('[data-seq]').setAttribute('aria-pressed',!!k?.q);r.querySelector('[data-minus]').disabled=!whole(k);r.querySelector('[data-vid]').disabled=!k;r.querySelector('[data-vid]').setAttribute('aria-pressed',!!k?.v);const c=$('c'+i);if(document.activeElement!==c)c.value=k?.c||''}
+function status(m){const v=x=>x==null?0:x;if([m.hip,m.back].every(x=>x==null)&&!m.walk)return null;
+ if(v(m.hip)>=5||v(m.back)>=5||m.walk==='Ontuu')return['r','Punainen','Ei alavartaloliikkeitä, hyppyjä, potkuja eikä matalia asentoja. Kävely vain kivuttomasti.'];
+ if(v(m.hip)>=3||v(m.back)>=3||(m.walk&&m.walk!=='Normaali'))return['y','Keltainen','Kevennä: korkeat asennot, ei hyppyjä eikä täysiä katoja. Salilla −20 % ja 2 sarjaa.'];
+ return['g','Vihreä','Ohjelman mukaan.']}
+function drawM(){document.querySelectorAll('[data-p]').forEach(b=>b.setAttribute('aria-pressed',S.m[b.dataset.p]===+b.dataset.v));document.querySelectorAll('[data-w]').forEach(b=>b.setAttribute('aria-pressed',S.m.walk===b.dataset.w));
+ if(document.activeElement!==$('mnote'))$('mnote').value=S.m.note;const s=status(S.m),el=$('state');el.className=s?s[0]:'';el.innerHTML=s?`<b>${s[1]}</b>${s[2]}`:'Merkitse lukemat, niin näet päivän tilan.';drawGym()}
+function drawS(){document.querySelectorAll('[data-kind]').forEach(b=>b.setAttribute('aria-pressed',S.s.kinds.includes(b.dataset.kind)));KATAS.forEach((_,i)=>drawKata(i));for(const f of['min','rpe','note'])$(f).value=S.s[f]??'';
+ $('sTitle').textContent=S.s.id?'Muokkaa harjoitusta':'Harjoitus';$('saveS').textContent=S.s.id?'Tallenna muutokset':'Tallenna harjoitus';$('cancel').hidden=!S.s.id;drawGym();drawKob()}
+function loadM(){if(S.m.dirty)return;const m=morn[day()];S.m=m?{...blankM(),...m,note:m.note||'',dirty:false}:blankM();drawM()}
+function drawDate(){$('date').value=day();$('date').max=today();drawGym()}
+
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.t){location.hash=d.t;tab(d.t)}
+ if(d.p){S.m[d.p]=S.m[d.p]===+d.v?null:+d.v;S.m.dirty=true;drawM()}
+ if(d.w){S.m.walk=S.m.walk===d.w?null:d.w;S.m.dirty=true;drawM()}
+ if(d.kind){const a=S.s.kinds,i=a.indexOf(d.kind);i<0?a.push(d.kind):a.splice(i,1);b.setAttribute('aria-pressed',i<0);drawGym();drawKob()}
+ if(d.e){const k=S.s.k[KATAS[d.i]]??={o:[]};k[d.e]=n(k,d.e)+1;(k.o??=[]).push(+d.e);drawKata(+d.i)}
+ if(d.minus){const nm=KATAS[d.minus],k=S.s.k[nm];if(k){const l=(k.o||[]).pop()??[100,85,50].find(x=>n(k,x));k[l]=n(k,l)-1;if(!whole(k)&&!k.q&&!k.c)delete S.s.k[nm];drawKata(+d.minus)}}
+ if(d.open){const i=+d.open;if(!S.s.k[KATAS[i]])open.has(i)?open.delete(i):open.add(i);drawKata(i)}
+ if(d.seq){const i=+d.seq,nm=KATAS[i],k=S.s.k[nm]??={o:[]};k.q=!k.q;open.add(i);if(!k.q&&!whole(k)&&!k.c)delete S.s.k[nm];drawKata(i)}
+ if(d.vid){const k=S.s.k[KATAS[d.vid]];if(k){k.v=!k.v;drawKata(+d.vid)}}
+ if(d.edit)edit(d.edit);if(d.editm){S.date=d.editm;S.m.dirty=false;loadM();drawDate();go('kirjaa')}
+ if(d.del)remove(d.col,d.del)});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.c){const i=+t.dataset.c,k=S.s.k[KATAS[i]]??={o:[]};k.c=t.value;if(!k.c.trim()&&!whole(k)&&!k.q&&!k.v)delete S.s.k[KATAS[i]]}
+ if(['min','rpe','note'].includes(t.id))S.s[t.id]=t.value;if(t.id==='mnote'){S.m.note=t.value;S.m.dirty=true}if(t.id==='q'){shown=30;log()}});
+$('date').addEventListener('change',e=>{S.date=okDate(e.target.value)&&e.target.value!==today()?e.target.value:null;S.m.dirty=false;drawDate();loadM()});
+$('cancel').onclick=()=>{S.s=blankS();S.date=null;drawDate();drawS();loadM();keep()};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!S.date){drawDate();loadM();belt()}});
+
+/* tallennus */
+const no=()=>{if(db&&ready)return false;say('Tallennus ei ole vielä käytettävissä. Lomake säilyy, yritä hetken päästä uudelleen.');return true};
+const wait=p=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(Error('aika')),12000))]);
+const num=(v,max)=>v===''||v==null||!Number.isFinite(+v)?null:Math.max(0,Math.min(max,Math.round(+v)));
+$('saveM').onclick=async()=>{if(no())return;if(!status(S.m))return say('Merkitse ainakin yksi lukema.');const d=day(),{dirty,...m}=S.m;$('saveM').disabled=true;
+ try{await wait(db.doc('mornings/'+d).set({...m,note:m.note.trim()}));S.m.dirty=false;keep();say('Aamu '+fi(d)+' tallennettu.')}catch(x){say('Tallennus epäonnistui. Lomake säilyy, yritä uudelleen.')}$('saveM').disabled=false};
+$('saveS').onclick=async()=>{if(no())return;const s=S.s,d=day();if(!Object.keys(s.k).length&&!s.kinds.length&&!s.min)return say('Valitse ainakin yksi kata tai harjoituksen tyyppi.');
+ const k={};for(const[nm,v]of Object.entries(s.k)){const o={};for(const[e]of EFF)if(n(v,e))o[e]=n(v,e);if(!whole(v)&&!v.q&&!v.c?.trim())continue;if(v.q)o.q=true;if(v.v)o.v=true;if(v.c?.trim())o.c=v.c.trim();k[nm]=o}
+ const doc={date:d,kinds:[...s.kinds],k,min:num(s.min,300),rpe:num(s.rpe,10),note:s.note.trim()};$('saveS').disabled=true;
+ try{s.nid??=Date.now().toString(36)+Math.random().toString(36).slice(2,8);await wait(db.collection('sessions').doc(s.id||s.nid).set(doc));S.s=blankS();open.clear();S.date=null;drawDate();drawS();loadM();keep();say('Harjoitus '+fi(d)+' tallennettu.')}catch(x){say('Tallennus epäonnistui. Lomake säilyy, yritä uudelleen.')}$('saveS').disabled=false};
+function edit(id){const s=sess.find(x=>x.id===id);if(!s)return;S.s={...blankS(),...JSON.parse(JSON.stringify(s)),min:s.min??'',rpe:s.rpe??'',note:s.note||'',kinds:[...(s.kinds||[])]};S.date=s.date;S.m.dirty=false;drawDate();drawS();loadM();go('kirjaa')}
+async function remove(col,id){if(no())return;const old=col==='mornings'?morn[id]:sess.find(x=>x.id===id);if(!old)return;const{id:_,...body}=old;
+ try{await db.doc(col+'/'+id).delete();clearTimeout(undoT);$('msg').innerHTML='Kirjaus poistettu. <button class="sec" id="undo">Kumoa</button>';$('undo').onclick=async()=>{try{await db.doc(col+'/'+id).set(JSON.parse(JSON.stringify(body)));say('Kirjaus palautettu.')}catch(x){say('Palautus epäonnistui, yritä uudelleen.')}};undoT=setTimeout(()=>{if($('undo'))say('')},12000)}catch(x){say('Poisto epäonnistui, yritä uudelleen.')}}
+
+/* keskeneräinen kirjaus säilyy puhelimessa, jos selain sulkee sivun */
+const KEY='kataseuranta-luonnos';
+function keep(){try{const s=S.s,a=Object.keys(s.k).length||s.kinds.length||s.min||s.rpe||s.note;if(a||S.m.dirty)localStorage.setItem(KEY,JSON.stringify({t:today(),date:S.date,s,m:S.m.dirty?S.m:null}));else localStorage.removeItem(KEY)}catch(x){}}
+function draft(){try{const d=JSON.parse(localStorage.getItem(KEY));if(!d||d.t!==today()){localStorage.removeItem(KEY);return}S.date=okDate(d.date)?d.date:null;S.s={...blankS(),...d.s,k:clean(d.s?.k)};if(d.m)S.m={...blankM(),...d.m}}catch(x){}}
+let kt;for(const ev of['click','input','change'])document.addEventListener(ev,()=>{clearTimeout(kt);kt=setTimeout(keep,300)});addEventListener('pagehide',keep);
+
+/* näkymät */
+function go(t){location.hash=t;tab(t);scrollTo(0,0)}
+function tab(t){if(!['kirjaa','kuukausi','loki'].includes(t))t='kirjaa';S.tab=t;for(const x of['kirjaa','kuukausi','loki']){$(x).hidden=x!==t;$('t-'+x).setAttribute('aria-current',x===t)}if(t==='kuukausi')drawMonth();if(t==='loki')log()}
+addEventListener('hashchange',()=>tab(location.hash.slice(1)));
+const days=m=>new Date(+m.slice(0,4),+m.slice(5),0).getDate();
+function belt(){const m=today().slice(0,7),set=new Set(sess.map(s=>s.date)),t=today();let c=0;$('belt').innerHTML=[...Array(days(m)).keys()].map(i=>{const d=m+'-'+String(i+1).padStart(2,'0'),o=set.has(d);c+=o;return`<i class="${o?'on':''} ${d===t?'now':''}"></i>`}).join('');const w=MON[+m.slice(5)-1];$('beltText').textContent=w[0].toUpperCase()+w.slice(1)+': '+c+(c===1?' harjoituspäivä':' harjoituspäivää')}
+const inM=()=>sess.filter(s=>s.date.startsWith(month)),mName=()=>{const w=MON[+month.slice(5)-1];return w[0].toUpperCase()+w.slice(1)+' '+month.slice(0,4)};
+const hipOf=()=>Object.entries(morn).filter(([d,m])=>d.startsWith(month)&&m.hip!=null);
+function drawMonth(){$('mName').textContent=mName();$('next').disabled=month>=today().slice(0,7);const s=inM(),h=hipOf();
+ const cnt=b=>{const t=EFF.map(([e])=>s.reduce((a,x)=>a+runs(x,e,b),0));return[t[0]+t[1]+t[2],(b?'kobudokataa: ':'karatekataa: ')+t[0]+' rentoa, '+t[1]+' terävää, '+t[2]+' täyttä']},bk=Object.entries(morn).filter(([d,m])=>d.startsWith(month)&&m.back!=null).map(([,m])=>+m.back),am=(a,t)=>[avg(a),t+' aamulla. '+a.length+(a.length===1?' aamu':' aamua')+' kirjattu, '+a.filter(x=>x>=3).length+' yli 2'];
+ const f=[[new Set(s.map(x=>x.date)).size,'harjoituspäivää'],[s.reduce((a,x)=>a+(+x.min||0),0),'kataminuuttia sekvensseineen'],cnt(false),cnt(true),am(h.map(x=>+x[1].hip),'lonkka/nivunen'),am(bk,'alaselkä')];
+ $('figs').innerHTML=f.map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('');chart();drawWeeks();
+ const by={};sess.forEach(x=>{const o=by[x.date]??={f:0,m:0,r:0};o.f+=runs(x,100);o.m+=+x.min||0;o.r+=runs(x,50)+runs(x,85)+Object.values(x.k||{}).filter(k=>k.q).length});const A=[],B=[],C=[...new Set(sess.filter(x=>x.kinds?.includes('Sali A')).map(x=>x.date))].map(d=>morn[add(d,1)]?.hip).filter(x=>x!=null).map(Number);for(const[d,o]of Object.entries(by)){const m=morn[add(d,1)];if(m?.hip==null||!(o.f||o.m||o.r))continue;(o.f>=2||o.m>=45?A:B).push(+m.hip)}
+ $('cmp').innerHTML=[[A,'Raskaan katapäivän jälkeen','vähintään 2 täyttä tai 45 min'],[B,'Kevyemmän katapäivän jälkeen','muut katapäivät'],[C,'Jalkapäivän jälkeen','Sali: jalat']].map(([a,t,u])=>`<div><span>${t}</span><b>${avg(a)}</b><span class="mut">${u}, ${a.length} aamua${a.length<3?'. Liian vähän päätelmiin':''}</span></div>`).join('');
+ const last={};sess.forEach(x=>Object.keys(x.k||{}).forEach(k=>{if(!last[k]||x.date>last[k])last[k]=x.date}));const tot=KATAS.map(k=>EFF.map(([e])=>s.reduce((a,x)=>a+n(x.k?.[k],e),0))),max=Math.max(1,...tot.map(t=>t[0]+t[1]+t[2]));
+ const T=tot.slice(0,KB).reduce((a,t)=>a+t[0]+t[1]+t[2],0),w2=[0,1].map(i=>tot[i][0]+tot[i][1]+tot[i][2]);$('main2').innerHTML=T?`<b>${Math.round((w2[0]+w2[1])/T*100)} %</b><span class="mut">${w2[0]+w2[1]} / ${T} kokonaisesta karatekatasta. Kushanku ${w2[0]}, Chinto ${w2[1]}, täysiä yhteensä ${tot[0][2]+tot[1][2]}.</span>`:'<p class="mut">Ei kokonaisia karatekatoja tässä kuussa.</p>';
+ const sq=KATAS.map(k=>new Set(s.filter(x=>x.k?.[k]?.q).map(x=>x.date)).size),miss=KATAS.slice(0,20).filter(k=>!last[k]||(pd(today())-pd(last[k]))/864e5>14.5);$('gap').textContent=month!==today().slice(0,7)?'':miss.length?'Yli 14 päivää tekemättä: '+miss.length+' / 20 Seibukan-kataa.':'Kaikki 20 Seibukan-kataa tehty 14 päivän sisällä.';
+ const cov=KATAS.map((k,i)=>{const g=last[k]?Math.max(0,Math.round((pd(today())-pd(last[k]))/864e5)):null,c=['--mut','--ink','--red'];return`<div class="cr"><span>${k}</span><div class="bar" role="img" aria-label="${tot[i][0]} rentoa, ${tot[i][1]} terävää, ${tot[i][2]} täyttä">${tot[i].map((v,j)=>v?`<i style="width:${v/max*100}%;background:var(${c[j]})">${v}</i>`:'').join('')}</div><small>${sq[i]?'S '+sq[i]:''}</small><small class="${i<KB&&(g==null||g>14)?'late':''}">${g==null?'ei kirjattu':g===0?'tänään':g+' pv sitten'}</small></div>`});$('cover').innerHTML=cov.slice(0,KB).join('');$('kobSec').hidden=!KATAS.slice(KB).some(k=>last[k]);$('kobCover').innerHTML=cov.slice(KB).join('')}
+const wkNo=s=>{const d=pd(s);d.setDate(d.getDate()+3-(d.getDay()+6)%7);const f=new Date(d.getFullYear(),0,4);return 1+Math.round(((d-f)/864e5-3+(f.getDay()+6)%7)/7)};
+function week(a){const b=add(a,6),s=sess.filter(x=>x.date>=a&&x.date<=b),sum=f=>s.some(x=>x[f]!=null)?s.reduce((t,x)=>t+(+x[f]||0),0):null,h=Object.entries(morn).filter(([d,m])=>d>=a&&d<=b&&m.hip!=null).map(([,m])=>+m.hip);return{a,b,n:s.length,min:sum('min'),kar:s.reduce((t,x)=>t+runs(x,100,false),0),kobu:s.reduce((t,x)=>t+runs(x,100,true),0),rpe:avg(s.filter(x=>x.rpe!=null).map(x=>+x.rpe)),hip:avg(h)}}
+function drawWeeks(){const end=month+'-'+String(days(month)).padStart(2,'0'),t=today()<end?today():end,mon=add(t,-((pd(t).getDay()+6)%7)),W=[0,1,2,3].map(i=>week(add(mon,-7*i))),v=x=>x??'–',sh=s=>+s.slice(8)+'.'+ +s.slice(5,7)+'.';
+ $('weeks').innerHTML=W.map(w=>`<tr><th scope="row">${wkNo(w.a)}<small>${sh(w.a)}–${sh(w.b)}${w.b>=today()?' kesken':''}</small></th><td>${v(w.min)}</td><td>${w.n?w.kar:'–'}</td><td>${w.n?w.kobu:'–'}</td><td>${w.rpe}</td><td>${w.hip}</td></tr>`).join('');
+ const[c,l]=W,up=[['min','kataminuutit',10],['kar','täydet karatekatat',2],['kobu','täydet kobudokatat',2]].filter(([f,,m])=>c[f]!=null&&l[f]!=null&&c[f]-l[f]>=m&&c[f]>l[f]*1.2).map(x=>x[1]),el=$('wmsg');el.className=up.length>1?'y':'';
+ el.textContent=!l.n?'Edelliseltä viikolta ei ole kirjauksia, joten vertailua ei ole.':up.length>1?'Yli 20 % nousua edellisviikosta: '+up.join(', ')+'. Nosta vain yhtä kerrallaan.':up.length?'Yli 20 % nousua edellisviikosta: '+up[0]+'. Pidä muut ennallaan.':'Ei yli 20 %:n nousua edellisviikosta.'}
+function chart(){const v=$('chart'),W=v.clientWidth;if(!W)return;const N=days(month),l=24,cw=(W-l-6)/N,x=i=>l+cw*(i-.5),py=p=>110-p*8.4,s=inM();let o='';
+ for(const p of[0,3,5,10])o+=`<line x1="${l}" x2="${W}" y1="${py(p)}" y2="${py(p)}" stroke="var(--line)"${p===3?' stroke-dasharray="4 3"':''}/><text x="0" y="${py(p)+4}">${p}</text>`;
+ let pr=null;for(let i=1;i<=N;i++){const d=month+'-'+String(i).padStart(2,'0'),m=morn[d];if(m?.hip!=null){const Y=py(+m.hip);if(pr)o+=`<line x1="${x(pr[0])}" y1="${pr[1]}" x2="${x(i)}" y2="${Y}" stroke="var(--ink)" stroke-width="2"/>`;pr=[i,Y]}}
+ const T=[...Array(N).keys()].map(i=>{const d=month+'-'+String(i+1).padStart(2,'0'),z=s.filter(q=>q.date===d);return EFF.map(([e])=>z.reduce((a,q)=>a+runs(q,e),0))}),mx=Math.max(4,...T.map(t=>t[0]+t[1]+t[2]));
+ for(let i=1;i<=N;i++){const m=morn[month+'-'+String(i).padStart(2,'0')];if(m?.hip!=null)o+=`<circle cx="${x(i)}" cy="${py(+m.hip)}" r="5" fill="var(${m.hip>=3?'--red':'--ink'})"/>`;let y=244;T[i-1].forEach((c,j)=>{if(!c)return;const h=c/mx*88;y-=h;o+=`<rect x="${x(i)-Math.min(9,cw*.38)}" width="${Math.min(18,cw*.76)}" y="${y}" height="${Math.max(1,h-1)}" fill="var(${['--mut','--ink','--red'][j]})"/>`});if(i===1||i%5===0)o+=`<text x="${x(i)}" y="263" text-anchor="middle">${i}.</text>`}
+ o+=`<line x1="${l}" x2="${W}" y1="244" y2="244" stroke="var(--ink)"/><text x="${l}" y="142">Kokonaiset karate- ja kobudokatat, enintään ${mx} päivässä</text>`;
+ if(!s.length&&!hipOf().length)o+=`<text x="${W/2}" y="190" text-anchor="middle">Ei kirjauksia tässä kuussa</text>`;v.innerHTML=o}
+const ro=new ResizeObserver(()=>{if(S.tab==='kuukausi')chart()});ro.observe($('chart'));
+const shift=k=>{const d=pd(month+'-01');d.setMonth(d.getMonth()+k);month=iso(d).slice(0,7);drawMonth()};$('prev').onclick=()=>shift(-1);$('next').onclick=()=>shift(1);
+const kText=k=>Object.entries(k||{}).map(([nm,v])=>nm+' '+[...EFF.filter(([e])=>n(v,e)).map(([e,l])=>n(v,e)+' × '+l.toLowerCase()),v.q&&'sekvenssi'].filter(Boolean).join(', ')+(v.v?', video':'')+(v.c?' ('+v.c+')':'')).join('; ');
+const sText=s=>[(s.kinds||[]).map(kn).join(', '),kText(s.k),[s.min!=null&&s.min+' kataminuuttia',s.rpe!=null&&'RPE '+s.rpe].filter(Boolean).join(', '),s.note].filter(Boolean);
+const mText=m=>[PAIN.filter(([p])=>m[p]!=null).map(([p,l])=>l.toLowerCase()+' '+m[p]).join(', ')+(m.walk?', kävely '+m.walk.toLowerCase():''),m.note].filter(Boolean);
+const all=()=>[...sess.map(s=>({c:'sessions',id:s.id,d:s.date,t:'Harjoitus',x:sText(s)})),...Object.entries(morn).map(([d,m])=>({c:'mornings',id:d,d,t:'Aamu',x:mText(m)}))].sort((a,b)=>b.d.localeCompare(a.d)||b.t.localeCompare(a.t));
+function log(){const q=$('q').value.trim().toLowerCase(),a=all().filter(e=>!q||(e.t+' '+fi(e.d)+' '+e.x.join(' ')).toLowerCase().includes(q));
+ $('list').innerHTML=a.slice(0,shown).map(e=>`<article class="en"><div><h3>${fi(e.d)}, ${e.t.toLowerCase()}</h3>${e.x.map(t=>`<p>${esc(t)}</p>`).join('')}</div><div><button class="sec" ${e.c==='sessions'?'data-edit':'data-editm'}="${esc(e.id)}">Muokkaa</button><button class="sec" data-col="${e.c}" data-del="${esc(e.id)}" aria-label="Poista ${fi(e.d)}">Poista</button></div></article>`).join('')||`<p class="mut">${q?'Haulla ei löytynyt kirjauksia.':'Ei vielä kirjauksia. Aloita Kirjaa-välilehdeltä.'}</p>`;$('more').hidden=a.length<=shown}
+$('more').onclick=()=>{shown+=30;log()};
+$('copy').onclick=async()=>{const t=mName()+'\n'+all().filter(e=>e.d.startsWith(month)).reverse().map(e=>fi(e.d)+' '+e.t+': '+e.x.join('. ')).join('\n');try{await navigator.clipboard.writeText(t);say('Yhteenveto kopioitu.')}catch(x){const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(y){}a.remove();say(ok?'Yhteenveto kopioitu.':'Kopiointi ei onnistunut tässä selaimessa.')}};
+function redraw(){belt();if(S.tab==='kuukausi')drawMonth();if(S.tab==='loki')log()}
+
+/* tietokanta ja luonnoksen säilytys */
+const clean=k=>{const o={};for(const[nm,v]of Object.entries(k||{}))if(KATAS.includes(nm)&&v)o[nm]=v;return o};
+async function connect(){const c=window.claude;db=c?.use?await c.use('db').catch(()=>null):null;if(!db)return say('Tallennus toimii, kun avaat sivun kirjautuneena Claudessa.');
+ let a=false,b=false;const T=setTimeout(()=>say('Kirjauksia ei tavoiteta juuri nyt. Yritetään edelleen.'),10000);
+ const got=()=>{if(a&&b&&!ready){ready=true;clearTimeout(T);say('')}redraw()},bad=()=>{clearTimeout(T);ready=false;say('Yhteys tallennukseen katkesi. Avaa sivu uudelleen.')};
+ db.collection('sessions').onSnapshot(q=>{sess=q.docs.map(d=>({...d.data(),id:d.id})).filter(s=>okDate(s.date)).map(s=>({...s,k:clean(s.k)}));if(!q.metadata.fromCache)a=true;got()},bad);
+ db.collection('mornings').onSnapshot(q=>{morn={};q.docs.forEach(d=>{if(okDate(d.id)){const{groin,...m}=d.data();if(groin!=null)m.hip=Math.max(+groin,+(m.hip??0));morn[d.id]=m}});if(!q.metadata.fromCache)b=true;loadM();got()},bad)}
+function start(d){if(d?.s&&d?.m)S={...S,...d};else draft();drawDate();drawM();drawS();belt();tab(location.hash.slice(1)||S.tab);connect()}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>JSON.parse(JSON.stringify(S)));
+if(hot?.ready)hot.ready(start);else start(hot?.data);
+}
+</script></body></html>
